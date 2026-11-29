@@ -1385,3 +1385,36 @@ model MatchReviewDue {
   @@index([doneAt, askedAt])
   @@map("match_reviews_due")
 }
+
+/// A club's rating for one kind of cricket (tennis or leather), rebuilt from every rated match.
+model ClubRating {
+  teamId       String   @map("team_id")
+  /// tennis | leather
+  ballType     String   @map("ball_type")
+  rating       Float
+  played       Int
+  wins         Int
+  losses       Int
+  ties         Int
+  lastPlayedAt DateTime @map("last_played_at") @db.Timestamptz
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@id([teamId, ballType])
+  @@index([ballType, rating])
+  @@map("club_ratings")
+}
+
+/// How one match moved a club's rating: the history behind the rating chart.
+model ClubRatingChange {
+  id       String   @id
+  teamId   String   @map("team_id")
+  ballType String   @map("ball_type")
+  matchId  String   @map("match_id")
+  before   Float
+  after    Float
+  at       DateTime @db.Timestamptz
+
+  @@index([teamId, ballType, at])
+  @@index([matchId])
+  @@map("club_rating_changes")
+}

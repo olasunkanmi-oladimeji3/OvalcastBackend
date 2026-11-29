@@ -260,6 +260,78 @@ export interface LeaderRow {
   detail: string;
 }
 
+/** Tennis-ball and leather-ball cricket are ranked separately. */
+export type RankingBall = 'tennis' | 'leather';
+export type RankingScope = { scope: 'country'; country: string } | { scope: 'region'; regionId: ID } | { scope: 'city'; city: string };
+
+export interface RankingRow {
+  rank: number;
+  teamId: ID;
+  name: string;
+  shortName: string;
+  city: string;
+  colors: string[];
+  logoUrl?: string;
+  rating: number;
+  played: number;
+  wins: number;
+  losses: number;
+  ties: number;
+  /** How the last match moved the rating. */
+  lastChange?: number;
+}
+
+export interface Rankings {
+  ballType: RankingBall;
+  /** Rated matches in the last year a club needs to appear. */
+  minMatches: number;
+  rows: RankingRow[];
+}
+
+export interface ClubRatingView {
+  ballType: RankingBall;
+  rating: number;
+  played: number;
+  wins: number;
+  losses: number;
+  ties: number;
+  /** Fewer than five rated matches: the rating is still settling. */
+  provisional: boolean;
+  /** Enough recent matches to appear in rankings. */
+  ranked: boolean;
+  rank?: { city?: number; region?: { id: ID; name: string; rank: number }; country?: { name: string; rank: number } };
+  history: { matchId: ID; at: ISODate; rating: number; change: number }[];
+}
+
+/** A player's form, 0 to 100 for batting and bowling, from their recent innings and spells. */
+export interface PlayerFormRow {
+  playerId: ID;
+  name: string;
+  role: string;
+  batting?: number;
+  bowling?: number;
+  innings: number;
+  spells: number;
+  provisional: boolean;
+}
+
+export interface ClubRatingInfo {
+  ratings: ClubRatingView[];
+  /** The squad's power (its strongest XI) and each player's form. Missing for one-off sides. */
+  squad?: { power: number; bestXI: ID[]; players: PlayerFormRow[] };
+}
+
+export type MatchPreview =
+  | { available: false }
+  | {
+      available: true;
+      ballType: RankingBall;
+      home: { teamId: ID; rating: number; provisional: boolean; power: number; basis: 'xi' | 'squad' };
+      away: { teamId: ID; rating: number; provisional: boolean; power: number; basis: 'xi' | 'squad' };
+      /** 0 to 100. */
+      homeWinChance: number;
+    };
+
 /** The best players in a region this season, by discipline. */
 export interface RegionalLeaders {
   regionId: ID;
@@ -1732,6 +1804,13 @@ export interface OvalcastApi {
   nearestRegion(lat: number, lon: number): Promise<Region>;
   // GET /regions/:id/leaders
   getRegionalLeaders(regionId: ID): Promise<RegionalLeaders>;
+
+  // GET /rankings?scope=&country=|regionId=|city=&ballType=
+  getRankings(where: RankingScope, ballType: RankingBall): Promise<Rankings>;
+  // GET /teams/:id/rating : the club's ratings, ranks, history, squad power and player form
+  getClubRating(teamId: ID): Promise<ClubRatingInfo>;
+  // GET /matches/:id/preview : both sides' rating and power, and the home win chance
+  getMatchPreview(matchId: ID): Promise<MatchPreview>;
 
   // GET /registrations?competitionId=&playerId=&teamId=
   listRegistrations(params: { competitionId?: ID; playerId?: ID; teamId?: ID }): Promise<Registration[]>;

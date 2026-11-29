@@ -17,6 +17,7 @@ import { prisma } from '~/db/client';
 import { newId } from '~/lib/ids';
 import { withLock } from '~/lib/lock';
 import { payments } from '~/lib/payments';
+import { recomputeClubRatings } from '~/lib/rankings';
 import { notify, orgAdminIds } from '~/lib/repo';
 import { forgetSetups, getMatch, saveMatch } from './matches';
 
@@ -136,7 +137,7 @@ export async function endStaleMatches(now = new Date()) {
 
 /** One machine at a time: two running together could both pay the same streamer. */
 export async function runJobs(log?: JobLog) {
-  const r = await withLock('ovalcast:jobs', async () => ({ subscriptions: await expireSubscriptions(), streams: await refundDroppedStreams(), accounts: await deleteAccounts(), stale: await endStaleMatches() }));
+  const r = await withLock('ovalcast:jobs', async () => ({ subscriptions: await expireSubscriptions(), streams: await refundDroppedStreams(), accounts: await deleteAccounts(), stale: await endStaleMatches(), ratings: await recomputeClubRatings() }));
   if (r) log?.info(r, 'scheduled jobs');
   else log?.info('scheduled jobs: another machine is running them');
   return r;

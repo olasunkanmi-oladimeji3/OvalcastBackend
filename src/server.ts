@@ -7,6 +7,7 @@ import { startWebhookWorker } from './services/partners';
 import { grantStaff } from './lib/staffAccess';
 import { startJobs } from './services/jobs';
 import { warmStats } from './services/stats';
+import { recomputeClubRatings } from './lib/rankings';
 import { checkConfig } from './lib/config';
 import { prisma } from './db/client';
 
@@ -53,6 +54,7 @@ if (cluster.isPrimary && workers > 1) {
   void grantStaff(process.env.STAFF_EMAILS).then((n) => n && app.log.info(`STAFF_EMAILS: ${n} account(s) given backoffice access`)).catch((e) => app.log.warn(e, 'STAFF_EMAILS failed'));
   // Player stats are built once at start-up, then kept up to date in the background.
   void warmStats().catch((e) => app.log.warn(e, 'Stats warm-up failed; they build on first use'));
+  void recomputeClubRatings().catch((e) => app.log.warn(e, 'Club ratings not rebuilt at start-up'));
   // Background work runs in one process only, and not at all when a separate worker does it
   // (BACKGROUND_WORK=off here, npm run worker there). A database lock stops two machines doubling up.
   const stops: (() => void)[] = [];

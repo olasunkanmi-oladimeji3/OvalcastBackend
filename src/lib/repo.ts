@@ -226,6 +226,9 @@ export const isLeagueAdmin = (u: User | undefined, orgId?: string) =>
  */
 export const mayApprovePlayers = (u: User | undefined, orgId?: string) => isLeagueAdmin(u, orgId) || (!!u && !!orgId && u.memberships.some((m) => m.orgId === orgId && m.role === 'transferOfficer'));
 export const isClubAdmin = (u: User | undefined, teamId?: string) => !!u && !!teamId && u.memberships.some((m) => m.clubId === teamId && m.role === 'clubAdmin');
+/** An under-18 without a guardian's consent: their name is hidden from everyone but their club's admins and themselves. */
+export const nameHidden = (p: { id: string; teamId: string; minor: boolean; guardianConsent: boolean }, viewer?: User) => p.minor && !p.guardianConsent && !isClubAdmin(viewer, p.teamId) && viewer?.playerId !== p.id;
+export const JUNIOR_NAME = 'Junior player';
 
 // ---------------------------------------------------------- notifications
 

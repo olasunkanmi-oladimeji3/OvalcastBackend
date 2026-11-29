@@ -12,6 +12,7 @@ import { emit, on } from '~/lib/bus';
 import { TtlCache, registerCache } from '~/lib/cache';
 import { notFound } from '~/lib/errors';
 import { tapLive } from '~/lib/live';
+import { scheduleRatingRefresh } from '~/lib/rankings';
 import { followerIds, matchData, notify, toMatch, toPlayer } from '~/lib/repo';
 
 export const T20: PlayingConditions = { ballsPerOver: 6, oversPerInnings: 20, wideRuns: 1, noBallRuns: 1, freeHit: true, maxOversPerBowler: 4, powerplayOvers: 6, superOver: true };
@@ -178,6 +179,8 @@ export async function refreshFromEvents(m: Match, statusBefore?: Match['status']
   const wasCompleted = (statusBefore ?? (await prisma.match.findUnique({ where: { id: m.id }, select: { status: true } }))?.status) === 'completed';
   await saveMatch(m);
   if (m.status === 'completed' && !wasCompleted) await tellResult(m, setup, state, events);
+  // A result (or a corrected one) moves the clubs' ratings.
+  if (m.status === 'completed' || wasCompleted) scheduleRatingRefresh();
   if (m.status === 'completed' && m.winnerTo && m.result?.winnerTeamId) {
     const next = await getMatch(m.winnerTo.matchId);
     if (m.winnerTo.side === 'home') next.homeTeamId = m.result.winnerTeamId;

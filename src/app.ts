@@ -39,6 +39,8 @@ import { peopleRoutes } from './routes/people';
 import { publicRoutes } from './routes/public';
 import { backofficeRoutes } from './routes/backoffice';
 import { embedRoutes } from './routes/embeds';
+import { rankingRoutes } from './routes/rankings';
+import { exportRoutes } from './routes/exports';
 import { storyRoutes } from './routes/stories';
 import { teamRoutes } from './routes/teams';
 
@@ -104,7 +106,7 @@ export async function buildApp() {
     return payload;
   });
   // Browsers (the website) need every method the API uses; @fastify/cors only allows GET, HEAD and POST by default.
-  await app.register(cors, { origin: corsOrigins(), methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], allowedHeaders: ['Content-Type', 'Authorization', 'X-Device-Id', 'Idempotency-Key'], exposedHeaders: ['Retry-After', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset', 'X-Request-Id'] });
+  await app.register(cors, { origin: corsOrigins(), methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], allowedHeaders: ['Content-Type', 'Authorization', 'X-Device-Id', 'Idempotency-Key'], exposedHeaders: ['Retry-After', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset', 'X-Request-Id', 'Content-Disposition'] });
   await app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024 } });
   // Public files only (club logos). Certificates are never served from here.
   // The folders are made first: on a fresh server they don't exist until the first upload.
@@ -192,6 +194,8 @@ export async function buildApp() {
       await api.register(storyRoutes);
       await api.register(backofficeRoutes);
       await api.register(embedRoutes);
+      await api.register(rankingRoutes);
+      await api.register(exportRoutes);
     },
     { prefix: '/api/v1' },
   );
